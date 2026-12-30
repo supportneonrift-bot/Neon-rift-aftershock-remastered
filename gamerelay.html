@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NeonRift GameRelay Bridge (hidden)</title>
+</head>
+<body>
+<script>
+/**
+ * Puente oculto GameRelay.
+ * Comunicación exclusivamente vía window.NeonBridge.postMessage(JSON)
+ * y window.__neonOnNativeResponse(JSON).
+ * No se comunica directamente con supabase.html.
+ *
+ * Usar room.on("chat", ...) — nunca room.on("message", ...).
+ * No modificar la URL del WebView con history.replaceState.
+ */
+(function () {
+  'use strict';
+
+  const BRIDGE_ID = 'gamerelay';
+  const GAMERELAY_PUB_KEY = 'gr_pub_TixFZX2lOyzBVB470fbeTFee';
+
+  // Stub: en Fase 6 se cargará el SDK real desde https://gamerelay.io/sdk/v0/gamerelay.js
+  // y se implementarán create/join room, sync, chat de partida, etc.
+  window.__neonGameRelayReady = false;
+
+  function sendToNative(obj) {
+    try {
+      if (window.NeonBridge && window.NeonBridge.postMessage) {
+        window.NeonBridge.postMessage(JSON.stringify(obj));
+      }
+    } catch (e) {
+      console.error('[gamerelay-bridge] send error', e);
+    }
+  }
+
+  window.__neonOnNativeResponse = function (jsonStr) {
+    try {
+      const msg = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      console.log('[gamerelay-bridge] response from native', msg);
+    } catch (e) {
+      console.error('[gamerelay-bridge] bad response', e);
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', function () {
+    sendToNative({
+      type: 'bridge_ready',
+      bridge: BRIDGE_ID,
+      version: '0.1.0-phase2'
+    });
+    console.log('[gamerelay-bridge] ready (stub)');
+  });
+
+  window.NeonGameRelay = {
+    ping: function (requestId) {
+      sendToNative({ type: 'ping', requestId: requestId || null, bridge: BRIDGE_ID });
+    }
+  };
+})();
+</script>
+</body>
+</html>

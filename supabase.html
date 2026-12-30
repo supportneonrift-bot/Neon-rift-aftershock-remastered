@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NeonRift Supabase Bridge (hidden)</title>
+</head>
+<body>
+<script>
+/**
+ * Puente oculto Supabase.
+ * Comunicación exclusivamente vía window.NeonBridge.postMessage(JSON)
+ * y window.__neonOnNativeResponse(JSON) inyectado desde Java/C++.
+ * No se comunica directamente con gamerelay.html.
+ */
+(function () {
+  'use strict';
+
+  const BRIDGE_ID = 'supabase';
+
+  // Configuración pública (la misma del proyecto original)
+  const SUPABASE_URL = 'https://tqvqearjnrdgjnwzrruu.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Ziv8detWl1BNjyQxnxaDng_qPwp9HuJ';
+
+  // Stub: en Fase 5 se cargará el SDK real y se implementarán
+  // auth, perfiles, chat social, datos persistentes, etc.
+  window.__neonSupabaseReady = false;
+
+  function sendToNative(obj) {
+    try {
+      if (window.NeonBridge && window.NeonBridge.postMessage) {
+        window.NeonBridge.postMessage(JSON.stringify(obj));
+      }
+    } catch (e) {
+      console.error('[supabase-bridge] send error', e);
+    }
+  }
+
+  // Callback que Java inyecta para respuestas
+  window.__neonOnNativeResponse = function (jsonStr) {
+    try {
+      const msg = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+      console.log('[supabase-bridge] response from native', msg);
+      // Aquí se despacharán promesas pendientes por requestId (Fase 5)
+    } catch (e) {
+      console.error('[supabase-bridge] bad response', e);
+    }
+  };
+
+  // Aviso de que el puente está vivo
+  document.addEventListener('DOMContentLoaded', function () {
+    sendToNative({
+      type: 'bridge_ready',
+      bridge: BRIDGE_ID,
+      version: '0.1.0-phase2'
+    });
+    console.log('[supabase-bridge] ready (stub)');
+  });
+
+  // API mínima de prueba (se ampliará en Fase 5)
+  window.NeonSupabase = {
+    ping: function (requestId) {
+      sendToNative({ type: 'ping', requestId: requestId || null, bridge: BRIDGE_ID });
+    }
+  };
+})();
+</script>
+</body>
+</html>
